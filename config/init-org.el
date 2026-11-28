@@ -300,10 +300,34 @@
   ;; TODO Only enable these fancy symbols in GUI Emacs
   ;; The below webpage shows how to address the "not enough breathing room" issue:
   ;; - https://endlessparentheses.com/using-prettify-symbols-in-clojure-and-elisp-without-breaking-indentation.html
+  (defun lgreen/org-prettify-compose-p (start end match)
+    "Compose MATCH only where it is org syntax, not a word in prose.
+TODO keywords only at a heading's keyword position, priorities only in
+headings, checkboxes only after a list bullet, planning keywords only on a
+planning line, everything else only at the start of a line."
+    (and (prettify-symbols-default-compose-p start end match)
+         (save-excursion
+           (goto-char start)
+           (let ((case-fold-search nil)
+                 (before (buffer-substring-no-properties (line-beginning-position) start)))
+             (cond
+              ((member match '("SCHEDULED:" "DEADLINE:"))
+               (beginning-of-line)
+               (looking-at-p org-planning-line-re))
+              ((string-match-p "\\`[A-Z]+\\'" match)
+               (beginning-of-line)
+               (and (looking-at org-todo-line-regexp)
+                    (eql start (match-beginning 2))))
+              ((string-prefix-p "[#" match)
+               (org-at-heading-p))
+              ((string-match-p "\\`\\[.\\]\\'" match)
+               (string-match-p "\\`[ \t]*\\(?:[-+*]\\|[0-9]+[.)]\\)[ \t]+\\'" before))
+              (t (string-match-p "\\`[ \t]*\\'" before)))))))
   (defun lgreen/org-prettify-symbols ()
     "Beautify org mode keywords."
     (interactive)
     (when (display-graphic-p)  ;; Only apply in GUI mode
+      (setq-local prettify-symbols-compose-predicate #'lgreen/org-prettify-compose-p)
       (setq prettify-symbols-alist
             '(("TODO" . (? (Br . Bl) ?\s))
               ("STRT" . (? (Br . Bl) ?\s))

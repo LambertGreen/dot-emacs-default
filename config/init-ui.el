@@ -144,7 +144,7 @@
   ;; Given hl-todo default does not specify version, but it is required to
   ;; install dependencies we indicate the version.
   :ensure (hl-todo :version (lambda (_) "3.6.0"))
-  :hook ((prog-mode org-mode) . hl-todo-mode)
+  :hook (prog-mode . hl-todo-mode)
   :config
   (setq hl-todo-highlight-punctuation ":"
         hl-todo-keyword-faces

@@ -845,6 +845,19 @@
   (add-to-list 'org-src-lang-modes '("json" . json-ts))
   (org-babel-do-load-languages 'org-babel-load-languages org-babel-load-languages))
 
+;;;; Ob-Python
+(use-package ob-python
+  :ensure nil
+  :after org
+  :config
+  ;; Sessions over a pty leave \r in `:results output'; use a pipe (as on Windows).
+  (defun lgreen/ob-python-session-over-pipe (orig &rest args)
+    "Start ob-python sessions over a pipe; a pty adds \\r to session output."
+    (let ((process-connection-type nil))
+      (apply orig args)))
+  (advice-add 'org-babel-python-initiate-session-by-key
+              :around #'lgreen/ob-python-session-over-pipe))
+
 ;;;; Ob-Json
 (use-package ob-json
   :ensure (:host github :repo "sgpthomas/ob-json")

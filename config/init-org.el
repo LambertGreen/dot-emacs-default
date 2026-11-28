@@ -3,7 +3,8 @@
 ;;; Org
 ;; My life in plain text.
 (use-package org
-  :ensure t
+  :ensure (:files (:defaults ("etc/styles/" "etc/styles/*" "doc/*.texi")
+                             ("etc/org-babel/" "etc/org-babel/*")))
   :after general
   :mode ("\\.org\\'" . org-mode)
   :commands (org-capture org-agenda)

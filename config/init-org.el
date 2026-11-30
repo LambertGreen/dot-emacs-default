@@ -889,6 +889,18 @@ are not visible yet when `org-mode-hook' runs."
   (add-to-list 'org-src-lang-modes '("json" . json-ts))
   (org-babel-do-load-languages 'org-babel-load-languages org-babel-load-languages))
 
+;;;; Ob-Sqlite
+(use-package ob-sqlite
+  :ensure nil
+  :after org
+  :config
+  ;; macOS /usr/bin/sqlite3 drops -header when -csv follows it (ob-sqlite's flag
+  ;; order), so result tables lose their column names. Prefer Homebrew's keg.
+  (let ((brew-sqlite3 (and (bound-and-true-p homebrew-prefix)
+                           (expand-file-name "opt/sqlite/bin/sqlite3" homebrew-prefix))))
+    (when (and brew-sqlite3 (file-executable-p brew-sqlite3))
+      (setq org-babel-sqlite3-command brew-sqlite3))))
+
 ;;;; Ob-Python
 (use-package ob-python
   :ensure nil

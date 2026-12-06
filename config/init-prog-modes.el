@@ -132,21 +132,53 @@ If no definitions found, retries with only dumb-jump backend."
 ;;;; Advice
   (advice-add 'load-theme :after 'lgreen/set-faces-for-prog-mode))
 
-;;; Treesit-Auto
-;; Fast climbing the syntax tree
-(use-package treesit-auto
-  :defer 0.1
+;;; Treesit
+;; Fast climbing the syntax tree.
+;; Built-in (Emacs 31) instead of treesit-auto: `treesit-enabled-modes'
+;; sets the mode remaps once, at startup.  treesit-auto advised
+;; `set-auto-mode-0' and probed every grammar on every file visit (~0.36s
+;; with none installed), which made org-roam's first DB sync of the roam
+;; directory take ~30 minutes.  Grammars: `treesit-auto-install-grammar'
+;; asks on first use; onetimesetup installs them all up front.
+(use-package treesit
+  :ensure nil
+  :demand t
   :custom
-  (treesit-auto-install 'prompt)
   (treesit-font-lock-level 4)
+  (treesit-auto-install-grammar 'ask)
   ;; Only enable tree-sitter for languages we actually use
-  (treesit-auto-langs '(bash c cpp cmake css dockerfile go
-                             groovy html java javascript json
-                             kotlin lua nix python rust
-                             toml tsx typescript yaml))
+  (treesit-enabled-modes '(bash-ts-mode c-ts-mode c++-ts-mode cmake-ts-mode
+                           css-ts-mode dockerfile-ts-mode go-ts-mode
+                           mhtml-ts-mode java-ts-mode js-ts-mode json-ts-mode
+                           lua-ts-mode python-ts-mode rust-ts-mode
+                           toml-ts-mode tsx-ts-mode typescript-ts-mode
+                           yaml-ts-mode))
   :config
-  (treesit-auto-add-to-auto-mode-alist 'all)
-  (global-treesit-auto-mode))
+  (defun lgreen/treesit-install-grammars ()
+    "Install every missing grammar needed by `treesit-enabled-modes'.
+Loads each mode's library so it registers its pinned grammar sources
+\(including dependencies, e.g. mhtml needs html, css and javascript),
+then installs the ones not yet available into the first directory of
+`treesit-extra-load-path'.  Signals an error if any install fails.
+Run by onetimesetup in batch; also fine interactively."
+    (interactive)
+    (dolist (mode treesit-enabled-modes)
+      (let ((fn (symbol-function mode)))
+        (when (autoloadp fn) (autoload-do-load fn mode))))
+    (let ((out-dir (car treesit-extra-load-path))
+          installed failed)
+      (dolist (lang (delete-dups (mapcar #'car treesit-language-source-alist)))
+        (unless (treesit-language-available-p lang)
+          (condition-case err
+              (progn (treesit-install-language-grammar lang out-dir)
+                     (if (treesit-language-available-p lang)
+                         (push lang installed)
+                       (push lang failed)))
+            (error (message "treesit: %s failed: %S" lang err)
+                   (push lang failed)))))
+      (message "treesit grammars: installed %S, failed %S" installed failed)
+      (when failed
+        (error "Tree-sitter grammars failed to install: %S" failed)))))
 
 ;;; Formatting
 

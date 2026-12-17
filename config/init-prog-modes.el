@@ -273,7 +273,9 @@ Run by onetimesetup in batch; also fine interactively."
 
 ;;;; Cmake
 ;; Let's make them cpp projects
+;; emacsmirror carries just the Auxiliary/ files; MELPA's recipe clones all of CMake.
 (use-package cmake-mode
+  :ensure (cmake-mode :host github :repo "emacsmirror/cmake-mode" :files ("cmake-mode.el"))
   :mode
   (("CMakeLists\\.txt\\'" . cmake-mode)
    ("\\.cmake\\'"         . cmake-mode)))

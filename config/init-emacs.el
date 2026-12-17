@@ -118,7 +118,8 @@
   (ultra-scroll-mode 1))
 
 ;;; TODO: Remove this suppression when packages are all updated to include the lexical binding cookie
-(setq warning-suppress-log-types '((files)))
+(require 'warnings)                     ; defines warning-suppress-log-types
+(add-to-list 'warning-suppress-log-types '(files))
 
 ;; Suppress "Package cl is deprecated"
 ;; FIXME This is not working

@@ -9,6 +9,7 @@
 ;; Which key? This one.
 ;; NOTE Press "?" to disambiguate long entries with the same prefix
 (use-package which-key
+  :ensure nil                           ; built in since Emacs 30.1
   :after general
   :custom
   ;; Going with empty ellipsis to avoid alignment issues,

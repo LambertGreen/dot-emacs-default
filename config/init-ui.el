@@ -140,10 +140,8 @@
 ;;; HL-Todo
 ;; Highlight TODO's
 (use-package hl-todo
-  ;; Ensure is elpaca specifier:
-  ;; Given hl-todo default does not specify version, but it is required to
-  ;; install dependencies we indicate the version.
-  :ensure (hl-todo :version (lambda (_) "3.6.0"))
+  ;; No :version override: hl-todo declares Package-Version itself now, and the old
+  ;; fixed "3.6.0" made consult-todo (needs >= 3.8.2) fail as an outdated dependency.
   :hook (prog-mode . hl-todo-mode)
   :config
   (setq hl-todo-highlight-punctuation ":"
@@ -252,7 +250,13 @@
 
 ;;; Nerd-Icons
 ;; Fancy icons
-(use-package nerd-icons)
+;; Needs the Symbols Nerd Font (cask font-symbols-only-nerd-font). Map its ranges
+;; explicitly: macOS fallback does not reach the Material Design range
+;; (U+F0001..U+F1AF0) that doom-modeline uses, which otherwise renders as tofu.
+(use-package nerd-icons
+  :config
+  (when (display-graphic-p)
+    (nerd-icons-set-font)))
 
 ;;; Nerd-Icons-Completion
 ;; Fancy icons in completion window

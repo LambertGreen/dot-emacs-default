@@ -11,8 +11,13 @@
         (provide 'init-package-manager)
         (throw 'early-exit nil)))))
 
-;; Suppress Elpaca version assignment warnings
-(setq warning-suppress-log-types '((elpaca)))
+;; Development builds (e.g. 31.1.50) have no entry in elpaca's release table, so
+;; elpaca warns and borrows the release date. Give it the build date instead (the
+;; same fallback elpaca uses when no release matches) so the warning is not raised.
+;; Must be set before elpaca.el loads: it is a defvar.
+(when (and (> (length (version-to-list emacs-version)) 2) emacs-build-time)
+  (defvar elpaca-core-date
+    (list (string-to-number (format-time-string "%Y%m%d" emacs-build-time)))))
 
 (defvar elpaca-installer-version 0.12)
 (defvar elpaca-directory (expand-file-name "elpaca/" user-emacs-directory))

@@ -21,5 +21,8 @@
     (setenv "LIBRARY_PATH" "/opt/homebrew/lib:/opt/homebrew/lib/gcc/current")
     (setenv "COMPILER_PATH" "/opt/homebrew/bin")
 
-    ;; Suppress native compilation warnings
+    ;; Don't pop up native compilation warnings. 'silent still logs them to
+    ;; *Warnings*, so an upstream warning (e.g. smartparens-config.el's undeclared
+    ;; org functions) shows once each time a package's .eln is first built: after an
+    ;; Emacs rebuild or a package update. Those are accepted, not hidden.
     (setq native-comp-async-report-warnings-errors 'silent)))

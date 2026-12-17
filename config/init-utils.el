@@ -47,8 +47,12 @@
 ;;; EditorConfig
 ;; Follow the conventions of the repo
 (use-package editorconfig
+  ;; Return nil: a non-nil return from a `project-find-functions' member is taken
+  ;; as the project, so `(editorconfig-mode 1)' => t made `project-current' return t
+  ;; outside any repo, and the frame title's `project-root' then errored.
   :hook (project-find-functions . (lambda (_)
-                                    (editorconfig-mode 1)))
+                                    (editorconfig-mode 1)
+                                    nil))
   :config
   (add-to-list 'editorconfig-exclude-modes 'org-mode))
 

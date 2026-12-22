@@ -31,6 +31,27 @@
     (interactive "nTransparency Value 0 - 100 opaque:")
     (dolist (frame (frame-list))
       (set-frame-parameter frame 'alpha-background value)))
+  ;; Background-only transparency: text stays opaque.  Needs a build that
+  ;; honours `alpha-background' (Emacs 29+; the emacs-mac port does).  On a
+  ;; build that ignores it, fall back to `lgreen/set-frame-transparency'.
+  (defvar lgreen/transparency-value 85
+    "Last background opacity (0-100) set by `lgreen/transparency'.")
+  (defun lgreen/transparency (&optional value)
+    "Set background-only transparency on all frames.  0=transparent/100=opaque.
+Prompts for VALUE, defaulting to the last one used.  With a prefix
+argument, toggle between opaque and the last value."
+    (interactive
+     (list (unless current-prefix-arg
+             (read-number "Background opacity 0 - 100: "
+                          lgreen/transparency-value))))
+    (let ((value (or value
+                     (if (memql (frame-parameter nil 'alpha-background)
+                                '(nil 100))
+                         lgreen/transparency-value
+                       100))))
+      (unless (eql value 100)
+        (setq lgreen/transparency-value value))
+      (lgreen/set-background-transparency value)))
   ;; Function to make the background transparent when running in a terminal
   (defun lgreen/remove-background-in-terminal (&optional frame)
     "Unsets the background color in terminal mode."

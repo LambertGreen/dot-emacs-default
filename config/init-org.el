@@ -451,9 +451,11 @@ Runs after org's emphasis fontification; always returns nil."
                     (setq p (text-property-any p eol 'invisible 'org-emphasis))
                     (when p
                       (let ((run-end (or (next-single-property-change p 'invisible nil eol) eol)))
-                        ;; Emphasis text never ends in whitespace, so a marker
-                        ;; run after a non-blank char is the closing one.
-                        (unless (memq (char-before p) '(?\s ?\t ?|))
+                        ;; Org puts `org-emphasis' on the markers and the text
+                        ;; between them, so the closing marker is the run whose
+                        ;; next char is outside it (a char before the marker,
+                        ;; as in "(=x=)", says nothing).
+                        (unless (get-text-property run-end 'org-emphasis)
                           (remove-text-properties p run-end '(invisible nil))
                           (add-text-properties
                            p run-end

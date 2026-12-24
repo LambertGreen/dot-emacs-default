@@ -106,6 +106,7 @@
          (org-mode . lgreen/setup-org-calendar-navigation)
          (org-mode . lgreen/org-font-setup)
          (org-mode . lgreen/org-prettify-symbols-after-locals)
+         (org-mode . lgreen/org-table-pad-setup)
          (before-save . lgreen/update-org-todo-statistics)
          (org-cycle . lgreen/update-todo-cookies-on-visibility-change))
   :config
@@ -416,6 +417,71 @@ are not visible yet when `org-mode-hook' runs."
       (set-variable 'org-hide-emphasis-markers t))
     (org-mode-restart))
 
+;;;;; Table emphasis padding
+  ;; With `org-hide-emphasis-markers', a table cell holding =code= displays two
+  ;; columns narrower than its raw text, so rows no longer line up, and
+  ;; `org-table-align' pads to that visible width: the file then stops lining up
+  ;; in plain Emacs / GitHub.  On table rows only, keep the opening marker hidden
+  ;; and draw the closing marker as two spaces: display width = raw width, so the
+  ;; table aligns hidden, revealed (org-appear), in a TTY, and in the file text.
+  (defvar lgreen/org-table-pad--inhibit nil
+    "Non-nil while `org-table-align' measures cells: add no padding.")
+
+  (defun lgreen/org-table-pad--clear (beg end)
+    "Remove table emphasis padding between BEG and END."
+    (let ((p beg))
+      (while (and (< p end) (setq p (text-property-any p end 'lgreen-table-pad t)))
+        (let ((next (or (next-single-property-change p 'lgreen-table-pad nil end) end)))
+          (remove-text-properties p next '(display nil lgreen-table-pad nil))
+          (setq p next)))))
+
+  (defun lgreen/org-table-pad--apply (limit)
+    "Font-lock matcher: pad hidden closing markers on table rows up to LIMIT.
+Runs after org's emphasis fontification; always returns nil."
+    (when (and org-hide-emphasis-markers (not lgreen/org-table-pad--inhibit))
+      (let ((beg (line-beginning-position)))
+        (with-silent-modifications
+          (lgreen/org-table-pad--clear beg limit)
+          (save-excursion
+            (goto-char beg)
+            (while (< (point) limit)
+              (when (org-at-table-p)
+                (let ((p (line-beginning-position)) (eol (line-end-position)))
+                  (while (and p (< p eol))
+                    (setq p (text-property-any p eol 'invisible 'org-emphasis))
+                    (when p
+                      (let ((run-end (or (next-single-property-change p 'invisible nil eol) eol)))
+                        ;; Emphasis text never ends in whitespace, so a marker
+                        ;; run after a non-blank char is the closing one.
+                        (unless (memq (char-before p) '(?\s ?\t ?|))
+                          (remove-text-properties p run-end '(invisible nil))
+                          (add-text-properties
+                           p run-end
+                           (list 'display (make-string (* 2 (- run-end p)) ?\s)
+                                 'lgreen-table-pad t)))
+                        (setq p run-end))))))
+              (forward-line 1))))))
+    nil)
+
+  (defun lgreen/org-table-pad-setup ()
+    "Pad hidden emphasis markers in tables of this buffer."
+    (font-lock-add-keywords nil '((lgreen/org-table-pad--apply)) 'append))
+
+  (defun lgreen/org-table-pad--align (orig &rest args)
+    "Around `org-table-align': pad cells by raw characters, as plain Emacs does."
+    (when (org-at-table-p)
+      (with-silent-modifications
+        (lgreen/org-table-pad--clear (org-table-begin) (org-table-end))))
+    (prog1 (let ((lgreen/org-table-pad--inhibit t)
+                 (buffer-invisibility-spec
+                  (if (listp buffer-invisibility-spec)
+                      (seq-remove (lambda (s) (eq (if (consp s) (car s) s) 'org-emphasis))
+                                  buffer-invisibility-spec)
+                    buffer-invisibility-spec)))
+             (apply orig args))
+      (when (org-at-table-p)
+        (font-lock-flush (org-table-begin) (org-table-end)))))
+
 ;;;;; Todos
   (defun lgreen/update-org-todo-statistics (&rest _)
     "Update all `TODO' statistics cookies in the current Org buffer."
@@ -440,7 +506,8 @@ are not visible yet when `org-mode-hook' runs."
 ;;;; Advice
   (advice-add 'load-theme
               :after (lambda (&rest _)
-                       (lgreen/org-font-setup))))
+                       (lgreen/org-font-setup)))
+  (advice-add 'org-table-align :around #'lgreen/org-table-pad--align))
 
 ;;; Org-Contrib
 ;; NOTE: We use `org-checklist' which is added as a `org-module'
@@ -670,7 +737,16 @@ are not visible yet when `org-mode-hook' runs."
 ;; Seeing is believing
 (use-package org-appear
   :after org
-  :hook (org-mode . org-appear-mode))
+  :hook (org-mode . org-appear-mode)
+  :config
+  ;; Revealing a table cell's markers: drop the closing-marker padding (see
+  ;; "Table emphasis padding") so the real marker shows in the same width.
+  (defun lgreen/org-table-pad--appear-show (elem)
+    "After org-appear reveals ELEM, remove table padding inside it."
+    (when-let* ((b (org-element-property :begin elem))
+                (e (org-element-property :end elem)))
+      (with-silent-modifications (lgreen/org-table-pad--clear b e))))
+  (advice-add 'org-appear--show-invisible :after #'lgreen/org-table-pad--appear-show))
 
 ;;; Org-Roam
 ;; Knowledge management system... did you not know?

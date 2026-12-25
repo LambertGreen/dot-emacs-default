@@ -124,6 +124,8 @@
       (custom-set-faces
        `(yascroll:thumb-fringe ((t (:background ,(face-background 'highlight)
                                                 :foreground ,(face-background 'highlight))))))))
+  ;; TODO If re-enabled: nothing runs `after-load-theme-hook' in this config;
+  ;; use `enable-theme-functions' (as diff-hl does in init-version-control.el)
   (add-hook 'after-load-theme-hook #'lgreen/yascroll-update-colors)
   (global-yascroll-bar-mode 1))
 

@@ -241,6 +241,17 @@ Run by onetimesetup in batch; also fine interactively."
     (setq-local whitespace-style '(face tabs trailing)) ;; No long line highlighting
     (whitespace-mode 1)))
 
+;;; Flymake
+;; Diagnostics go on the right: they comment on the text, while the left side
+;; is for the line's state (diff-hl's VC marks, see init-version-control.el).
+;; Both default to the left, and one fringe shows one bitmap per line.
+(use-package flymake
+  :ensure nil
+  :custom
+  (flymake-fringe-indicator-position 'right-fringe)
+  ;; Terminal frames: flymake draws in the margin instead
+  (flymake-margin-indicator-position 'right-margin))
+
 ;;; Language Server Protocol
 
 ;;;; Eglot

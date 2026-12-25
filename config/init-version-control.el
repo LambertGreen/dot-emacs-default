@@ -67,9 +67,11 @@
   :hook (magit-mode . magit-todos-mode))
 
 ;;; Diff-Hl
-;; Show uncommitted changes in the right fringe. Fringe, not margin: olivetti
-;; owns the window margins, so margin marks (git-gutter) were drawn into a
-;; zero-width margin. Uses built-in VC; nothing loads before a file is opened.
+;; Show uncommitted changes in the left fringe. Left: a VC mark is the line's
+;; state, read before its text (diagnostics go right, see Flymake in
+;; init-prog-modes.el). Fringe, not margin: olivetti owns the window margins,
+;; so margin marks (git-gutter) were drawn into a zero-width margin.
+;; Uses built-in VC; nothing loads before a file is opened.
 ;; No global hooks (focus-in, after-save, window-configuration-change): those
 ;; made `select-safe-coding-system' prompt on .gpg files (dot-emacs d34bb2b).
 (use-package diff-hl
@@ -78,7 +80,7 @@
   :hook (((prog-mode text-mode conf-mode) . lgreen/diff-hl-maybe-enable)
          (magit-post-refresh . diff-hl-magit-post-refresh))
   :custom
-  (diff-hl-side 'right)
+  (diff-hl-side 'left)
   ;; Live marks while typing, via an idle timer (not a hook)
   (diff-hl-flydiff-delay 0.5)
   ;; Leave `diff-hl-update-async' off (unlike Doom): with it on, a stale hunk

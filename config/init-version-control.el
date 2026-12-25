@@ -112,6 +112,33 @@ to the margin by itself (`diff-hl-fallback-to-margin')."
     "t G" '(diff-hl-update :wk "refresh diff-hl"))
   :config
   (diff-hl-flydiff-mode 1)
+;;;; Thin bar
+  ;; A 3px solid bar at the outer edge of the 8px fringe instead of diff-hl's
+  ;; full-width boxed bitmaps (Doom's vc-gutter +pretty style). Periodic
+  ;; ('(center t)): one row repeats to fill any line height, so no redefinition
+  ;; on text-scale or font change. Deletions keep diff-hl's own triangle.
+  (defcustom lgreen/diff-hl-bar-width 3
+    "Width in pixels of the diff-hl fringe bar."
+    :type 'natnum
+    :group 'diff-hl)
+  (when (fboundp 'define-fringe-bitmap)
+    (define-fringe-bitmap 'lgreen/diff-hl-bar
+      (vector (ash (1- (ash 1 lgreen/diff-hl-bar-width))
+                   (- 8 lgreen/diff-hl-bar-width)))
+      1 8 '(center t)))
+  (defun lgreen/diff-hl-fringe-bmp (type _pos)
+    "Thin bar for inserts and changes; diff-hl's triangle for deletions."
+    (if (eq type 'delete) 'diff-hl-bmp-delete 'lgreen/diff-hl-bar))
+  (setq diff-hl-fringe-bmp-function #'lgreen/diff-hl-fringe-bmp
+        diff-hl-draw-borders nil)
+  ;; Bitmap pixels take the face foreground, the rest of the cell its
+  ;; background: drop the backgrounds or the whole fringe cell fills in.
+  (defun lgreen/diff-hl-clear-face-backgrounds (&rest _)
+    "Make diff-hl faces' backgrounds unspecified, after any theme change."
+    (dolist (face '(diff-hl-insert diff-hl-delete diff-hl-change))
+      (set-face-attribute face nil :background 'unspecified)))
+  (lgreen/diff-hl-clear-face-backgrounds)
+  (add-hook 'enable-theme-functions #'lgreen/diff-hl-clear-face-backgrounds)
   ;; Refresh marks as soon as insert state ends, not only after the idle delay
   (with-eval-after-load 'evil
     (add-hook 'evil-insert-state-exit-hook #'diff-hl-flydiff-update)))

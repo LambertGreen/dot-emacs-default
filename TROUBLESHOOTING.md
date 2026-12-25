@@ -73,6 +73,19 @@ Removed the problematic `:hook` section and the custom `lgreen/setup-git-gutter-
 
 Git-gutter still works perfectly with `global-git-gutter-mode`, just without the aggressive hooks that caused issues with GPG files.
 
+> **Follow-up (2026-12): that was wrong, and git-gutter is gone.** Removing the
+> `find-file` hook also removed the only `(require 'git-gutter)`. With
+> `use-package-always-defer t`, the `:config` that turns on
+> `global-git-gutter-mode` never ran until a leader git-gutter key happened to
+> autoload the package, so marks were dead at startup. Even when loaded, olivetti
+> owns the window margins, so git-gutter's margin marks got a zero-width margin in
+> org, text and elisp buffers. Replaced with **diff-hl** in the right fringe,
+> turned on by a `prog-mode`/`text-mode`/`conf-mode` hook for VC-registered files
+> only, and never for files matching `epa-file-name-regexp`. That avoids the
+> GPG prompt for the same reason: flydiff writes the buffer to a temp file, which
+> is the `select-safe-coding-system` path. See the Diff-Hl block in
+> `config/init-version-control.el`.
+
 ### Debugging Methodology
 
 The issue took weeks to solve. Key lessons learned:

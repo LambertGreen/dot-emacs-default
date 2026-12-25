@@ -67,64 +67,52 @@
   :hook (magit-mode . magit-todos-mode))
 
 ;;; Diff-Hl
-;; Show diff status in the fringe
+;; Show uncommitted changes in the right fringe. Fringe, not margin: olivetti
+;; owns the window margins, so margin marks (git-gutter) were drawn into a
+;; zero-width margin. Uses built-in VC; nothing loads before a file is opened.
+;; No global hooks (focus-in, after-save, window-configuration-change): those
+;; made `select-safe-coding-system' prompt on .gpg files (dot-emacs d34bb2b).
 (use-package diff-hl
-  :disabled t  ; Disabled in favor of git-gutter
-  :hook ((focus-in . diff-hl-update)
-         (magit-post-refresh diff-hl-magit-post-refresh)
-         (find-file . lgreen/setup-diff-hl-if-in-vcs))
-  :custom (diff-hl-side 'right)
+  :commands (diff-hl-previous-hunk diff-hl-next-hunk diff-hl-revert-hunk
+             diff-hl-stage-current-hunk diff-hl-show-hunk diff-hl-update)
+  :hook (((prog-mode text-mode conf-mode) . lgreen/diff-hl-maybe-enable)
+         (magit-post-refresh . diff-hl-magit-post-refresh))
+  :custom
+  (diff-hl-side 'right)
+  ;; Live marks while typing, via an idle timer (not a hook)
+  (diff-hl-flydiff-delay 0.5)
+  ;; Leave `diff-hl-update-async' off (unlike Doom): with it on, a stale hunk
+  ;; stayed drawn after a Magit commit (two overlapping updates, 2 of 2 runs)
   :init
-  ;; Keybindings for navigating diffs
+  (defun lgreen/diff-hl-maybe-enable ()
+    "Turn on `diff-hl-mode' in version-controlled file buffers, except .gpg.
+Buffers with no file or no VC backend (*scratch*, org-roam's temp buffers,
+var/bookmark-default.el read at startup) are skipped so they don't load
+diff-hl before a real file is opened; `vc-backend' is cached, and Emacs
+computes it on every visit anyway. Flydiff writes the buffer to a temp file
+to diff it; for .gpg buffers that write asks for a coding system, and the
+file on disk is ciphertext anyway. On a terminal frame diff-hl falls back
+to the margin by itself (`diff-hl-fallback-to-margin')."
+    (when (and buffer-file-name
+               (not (and (bound-and-true-p epa-file-name-regexp)
+                         (string-match-p epa-file-name-regexp
+                                         buffer-file-name)))
+               (vc-backend buffer-file-name))
+      (diff-hl-mode 1)))
+;;;; Keymaps
   (lgreen/leader-define-key
     "g p" '(diff-hl-previous-hunk :wk "previous hunk")
-    "g n" '(diff-hl-next-hunk :wk "next hunk"))
-
-  ;; Function to set up diff-hl in VCS projects
-  (defun lgreen/setup-diff-hl-if-in-vcs ()
-    "Enable diff-hl if the current project is under version control."
-    (let ((project (project-current t)))
-      (when (and project
-                 (eq (car project) 'vc)) ; Check if project is a VCS project
-        (require 'diff-hl)
-        (global-diff-hl-mode)))))
-
-;;; Git-Gutter
-;; Show git diff status in the margin (avoids fringe conflicts)
-(use-package git-gutter
-  :after general
-  :custom
-  ;; Update interval for git status checks
-  (git-gutter:update-interval 0.5)
-  ;; Width of the gutter in characters
-  (git-gutter:window-width 2)
-  ;; Visual indicators for changes
-  (git-gutter:modified-sign "┃")
-  (git-gutter:added-sign "┃")
-  (git-gutter:deleted-sign "▁")
-  ;; Hide gutter when there are no changes
-  (git-gutter:hide-gutter t)
-  :init
-  ;; Keybindings for navigating diffs
-  (lgreen/leader-define-key
-    "g p" '(git-gutter:previous-hunk :wk "previous hunk")
-    "g n" '(git-gutter:next-hunk :wk "next hunk")
-    "g r" '(git-gutter:revert-hunk :wk "revert hunk")
-    "g s" '(git-gutter:stage-hunk :wk "stage hunk")
-    "t g" '(global-git-gutter-mode :wk "toggle git-gutter")
-    "t G" '(git-gutter :wk "refresh git-gutter"))
+    "g n" '(diff-hl-next-hunk :wk "next hunk")
+    "g r" '(diff-hl-revert-hunk :wk "revert hunk")
+    "g s" '(diff-hl-stage-current-hunk :wk "stage hunk")
+    "g h" '(diff-hl-show-hunk :wk "show hunk")
+    "t g" '(diff-hl-mode :wk "toggle diff-hl")
+    "t G" '(diff-hl-update :wk "refresh diff-hl"))
   :config
-  (global-git-gutter-mode 1)
-
-  ;; Update git-gutter colors based on diff faces
-  (defun lgreen/update-git-gutter-colors ()
-    "Update git-gutter colors to match current theme."
-    (set-face-foreground 'git-gutter:modified (face-foreground 'diff-changed))
-    (set-face-foreground 'git-gutter:added (face-foreground 'diff-added))
-    (set-face-foreground 'git-gutter:deleted (face-foreground 'diff-removed)))
-
-  (lgreen/update-git-gutter-colors)
-  (add-hook 'after-load-theme-hook #'lgreen/update-git-gutter-colors))
+  (diff-hl-flydiff-mode 1)
+  ;; Refresh marks as soon as insert state ends, not only after the idle delay
+  (with-eval-after-load 'evil
+    (add-hook 'evil-insert-state-exit-hook #'diff-hl-flydiff-update)))
 
 ;;; Forge
 ;; The codesmith pounding the code into useful tools
